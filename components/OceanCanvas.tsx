@@ -8,14 +8,32 @@ interface Particle {
   vx: number;
   vy: number;
   radius: number;
-  color: string;
+  colorIndex: number;
   alpha: number;
   alphaDir: number;
 }
 
 const COLORS = ["#00e5ff", "#7b2fff", "#00ff9d", "#3d8dff", "#00b4d8", "#a855f7"];
-const NUM = 90;
-const MAX_DIST = 140;
+const NUM = 50;
+const MAX_DIST = 130;
+const MAX_DIST_SQ = MAX_DIST * MAX_DIST;
+const SPRITE_SIZE = 48; // px, glow sprite drawn at a fixed size then scaled per-particle
+
+function makeGlowSprite(color: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = SPRITE_SIZE;
+  canvas.height = SPRITE_SIZE;
+  const ctx = canvas.getContext("2d")!;
+  const r = SPRITE_SIZE / 2;
+  const grd = ctx.createRadialGradient(r, r, 0, r, r, r);
+  grd.addColorStop(0, color + "c8");
+  grd.addColorStop(1, color + "00");
+  ctx.fillStyle = grd;
+  ctx.beginPath();
+  ctx.arc(r, r, r, 0, Math.PI * 2);
+  ctx.fill();
+  return canvas;
+}
 
 export default function OceanCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -26,6 +44,11 @@ export default function OceanCanvas() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    const sprites = COLORS.map(makeGlowSprite);
     const particles: Particle[] = [];
 
     const resize = () => {
@@ -42,15 +65,16 @@ export default function OceanCanvas() {
         vx: (Math.random() - 0.5) * 0.35,
         vy: (Math.random() - 0.5) * 0.35,
         radius: Math.random() * 1.8 + 0.6,
-        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        colorIndex: Math.floor(Math.random() * COLORS.length),
         alpha: Math.random() * 0.5 + 0.2,
         alphaDir: Math.random() > 0.5 ? 1 : -1,
       });
     }
 
     let animId: number;
+    let running = true;
 
-    const draw = () => {
+    const drawFrame = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       for (let i = 0; i < particles.length; i++) {
@@ -64,29 +88,32 @@ export default function OceanCanvas() {
         if (p.y < 0) p.y = canvas.height;
         if (p.y > canvas.height) p.y = 0;
 
-        // Glow aura
-        const grd = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius * 5);
-        const hex = Math.round(p.alpha * 200).toString(16).padStart(2, "0");
-        grd.addColorStop(0, p.color + hex);
-        grd.addColorStop(1, "transparent");
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius * 5, 0, Math.PI * 2);
-        ctx.fillStyle = grd;
-        ctx.fill();
+        // Glow aura — cheap sprite blit instead of a per-frame gradient
+        const glowSize = p.radius * 10;
+        ctx.globalAlpha = p.alpha;
+        ctx.drawImage(
+          sprites[p.colorIndex],
+          p.x - glowSize / 2,
+          p.y - glowSize / 2,
+          glowSize,
+          glowSize
+        );
 
         // Core
+        ctx.globalAlpha = 1;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fillStyle = p.color + "dd";
+        ctx.fillStyle = COLORS[p.colorIndex] + "dd";
         ctx.fill();
 
-        // Connections
+        // Connections — squared-distance early-out avoids sqrt for most pairs
         for (let j = i + 1; j < particles.length; j++) {
           const q = particles[j];
           const dx = p.x - q.x;
           const dy = p.y - q.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < MAX_DIST) {
+          const distSq = dx * dx + dy * dy;
+          if (distSq < MAX_DIST_SQ) {
+            const dist = Math.sqrt(distSq);
             const opacity = (1 - dist / MAX_DIST) * 0.25;
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
@@ -97,14 +124,39 @@ export default function OceanCanvas() {
           }
         }
       }
-
-      animId = requestAnimationFrame(draw);
+      ctx.globalAlpha = 1;
     };
 
-    draw();
+    const loop = () => {
+      if (!running) return;
+      drawFrame();
+      animId = requestAnimationFrame(loop);
+    };
+
+    if (reduceMotion) {
+      // Draw a single static frame and stop — respects reduced-motion preference.
+      drawFrame();
+    } else {
+      loop();
+    }
+
+    const onVisibility = () => {
+      if (reduceMotion) return;
+      if (document.hidden) {
+        running = false;
+        cancelAnimationFrame(animId);
+      } else if (!running) {
+        running = true;
+        loop();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
     return () => {
+      running = false;
       cancelAnimationFrame(animId);
       window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 

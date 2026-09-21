@@ -1,16 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Cormorant_Garamond } from "next/font/google";
+import dynamic from "next/dynamic";
 import { animals } from "@/lib/animals";
 import AnimateIn from "@/components/AnimateIn";
-import JellyfishLottie from "@/components/JellyfishLottie";
 
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["300", "600"],
-  variable: "--font-display",
-  display: "swap",
-});
+const JellyfishLottie = dynamic(() => import("@/components/JellyfishLottie"));
 
 const STATS = [
   { value: "500M", label: "Neurons in an octopus" },
@@ -22,10 +16,7 @@ export default function Home() {
   const featured = animals.slice(0, 3);
 
   return (
-    <main
-      className={cormorant.variable}
-      style={{ position: "relative", minHeight: "100vh" }}
-    >
+    <main style={{ position: "relative", minHeight: "100vh" }}>
 
       {/* ────────────────────────────────────────
           HERO — split layout
@@ -74,7 +65,7 @@ export default function Home() {
               }}>
                 <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#a78bfa",
                   display: "inline-block", boxShadow: "0 0 8px #a78bfa",
-                  animation: "pulse-glow 2s ease-in-out infinite" }} />
+                  animation: "dot-pulse 2s ease-in-out infinite" }} />
                 Ocean Intelligence
               </span>
             </div>
@@ -91,7 +82,6 @@ export default function Home() {
                 Marine
               </span>
               <span className="glow-cyan" style={{
-                display: "block",
                 fontSize: "clamp(3.5rem, 8vw, 7.5rem)",
                 fontWeight: 300, lineHeight: 0.88,
                 letterSpacing: "0.03em", textTransform: "uppercase",

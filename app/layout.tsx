@@ -4,6 +4,14 @@ import Navbar from "@/components/Navbar";
 import OceanCanvas from "@/components/OceanCanvas";
 import LoadingScreen from "@/components/LoadingScreen";
 import Link from "next/link";
+import { Cormorant_Garamond } from "next/font/google";
+
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["300", "600", "700"],
+  variable: "--font-display",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Marine Brains — Ocean Intelligence",
@@ -18,7 +26,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased">
+      <body className={`antialiased ${cormorant.variable}`}>
         {/* Loading screen */}
         <LoadingScreen />
 

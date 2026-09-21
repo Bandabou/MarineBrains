@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 const LINKS = [
   { href: "/", label: "Home" },
@@ -10,6 +11,22 @@ const LINKS = [
 
 export default function Navbar() {
   const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Close the mobile menu whenever the route changes
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setMenuOpen(false);
+  }
+
+  // Lock body scroll while the mobile menu is open
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
 
   return (
     <nav className="navbar">
@@ -31,6 +48,8 @@ export default function Navbar() {
             alignItems: "center",
             gap: 9,
             textDecoration: "none",
+            zIndex: 210,
+            position: "relative",
           }}
         >
           <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
@@ -56,8 +75,8 @@ export default function Navbar() {
           </span>
         </Link>
 
-        {/* Nav links + CTA */}
-        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+        {/* Nav links + CTA (desktop) */}
+        <div className="navbar-links" style={{ alignItems: "center", gap: 4 }}>
           {LINKS.map(({ href, label }) => {
             const active =
               href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -142,6 +161,50 @@ export default function Navbar() {
                 "0 0 20px rgba(167,139,250,0.2)";
               (e.currentTarget as HTMLElement).style.transform = "scale(1)";
             }}
+          >
+            Explore
+          </Link>
+        </div>
+
+        {/* Hamburger toggle (mobile only) */}
+        <button
+          className={`navbar-toggle${menuOpen ? " is-open" : ""}`}
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
+          aria-controls="mobile-menu"
+          onClick={() => setMenuOpen((v) => !v)}
+        >
+          <span />
+          <span />
+          <span />
+        </button>
+      </div>
+
+      {/* Mobile menu overlay */}
+      <div
+        id="mobile-menu"
+        className={`navbar-mobile-menu${menuOpen ? " is-open" : ""}`}
+      >
+        <div className="navbar-mobile-links">
+          {LINKS.map(({ href, label }) => {
+            const active =
+              href === "/" ? pathname === "/" : pathname.startsWith(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`navbar-mobile-link${active ? " active" : ""}`}
+                onClick={() => setMenuOpen(false)}
+              >
+                {label}
+              </Link>
+            );
+          })}
+
+          <Link
+            href="/animals"
+            className="navbar-mobile-cta"
+            onClick={() => setMenuOpen(false)}
           >
             Explore
           </Link>

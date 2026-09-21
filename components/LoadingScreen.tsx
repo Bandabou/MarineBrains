@@ -78,7 +78,7 @@ export default function LoadingScreen() {
               height: 4,
               borderRadius: "50%",
               background: "#a78bfa",
-              animation: "pulse-glow 1.5s ease-in-out infinite",
+              animation: "dot-pulse 1.5s ease-in-out infinite",
             }}
           />
           Diving deep

@@ -54,7 +54,10 @@ h1 {
 body::after {
   content: "";
   position: fixed;
-  inset: 0;
+  top: -10%;
+  left: -10%;
+  width: 120%;
+  height: 120%;
   pointer-events: none;
   z-index: 500;
   opacity: 0.025;
@@ -104,30 +107,41 @@ body::after {
 .float-2    { animation: float 9s ease-in-out infinite; animation-delay: 2.5s; }
 
 /* ─────────────────────────────────────────────────────────
-   GLOW — purple
+   GLOW HEADLINE — gradient-fill text + ambient bloom
+   (opacity-only animation on a pre-blurred layer: the blur
+   is rasterised once and cached, so the "breathing" is a
+   compositor-only operation — no per-frame repaint of the
+   text itself, unlike an animated text-shadow.)
 ───────────────────────────────────────────────────────── */
 .glow-cyan {
-  color: var(--cyan);
-  text-shadow:
-    0 0 25px rgba(167,139,250,0.7),
-    0 0 60px rgba(167,139,250,0.35),
-    0 0 120px rgba(167,139,250,0.15);
-  animation: pulse-glow 5s ease-in-out infinite;
+  position: relative;
+  display: inline-block;
+  background: linear-gradient(135deg, #f5f3ff 0%, #c4b5fd 45%, #7c3aed 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.glow-cyan::before {
+  content: "";
+  position: absolute;
+  inset: -45% -12%;
+  z-index: -1;
+  background: radial-gradient(ellipse 60% 55% at 50% 50%, rgba(167,139,250,0.45) 0%, transparent 70%);
+  filter: blur(48px);
+  pointer-events: none;
+  animation: glow-breathe 6s ease-in-out infinite;
+  will-change: opacity;
 }
 
-@keyframes pulse-glow {
-  0%,100% {
-    text-shadow:
-      0 0 25px rgba(167,139,250,0.7),
-      0 0 60px rgba(167,139,250,0.35),
-      0 0 120px rgba(167,139,250,0.15);
-  }
-  50% {
-    text-shadow:
-      0 0 35px rgba(167,139,250,0.9),
-      0 0 80px rgba(167,139,250,0.5),
-      0 0 160px rgba(167,139,250,0.25);
-  }
+@keyframes glow-breathe {
+  0%, 100% { opacity: 0.55; }
+  50%      { opacity: 1; }
+}
+
+/* Small pulsing indicator dots — opacity/scale only (compositor-cheap) */
+@keyframes dot-pulse {
+  0%, 100% { opacity: 0.55; transform: scale(0.85); }
+  50%      { opacity: 1;    transform: scale(1.15); }
 }
 
 /* ─────────────────────────────────────────────────────────
@@ -314,6 +328,121 @@ body::after {
   backdrop-filter: blur(28px) saturate(1.6);
   -webkit-backdrop-filter: blur(28px) saturate(1.6);
   border-bottom: 1px solid var(--border);
+}
+
+.navbar-links {
+  display: flex;
+}
+
+/* Hamburger toggle — hidden on desktop */
+.navbar-toggle {
+  display: none;
+  position: relative;
+  z-index: 210;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+.navbar-toggle span {
+  display: block;
+  width: 22px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--text-1);
+  transition: transform 0.32s cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 0.2s ease, background 0.25s ease, width 0.25s ease;
+}
+.navbar-toggle:hover span {
+  background: var(--cyan);
+}
+.navbar-toggle.is-open span:nth-child(1) {
+  transform: translateY(8px) rotate(45deg);
+}
+.navbar-toggle.is-open span:nth-child(2) {
+  opacity: 0;
+  width: 0;
+}
+.navbar-toggle.is-open span:nth-child(3) {
+  transform: translateY(-8px) rotate(-45deg);
+}
+
+/* Mobile dropdown menu */
+.navbar-mobile-menu {
+  position: fixed;
+  top: 64px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 195;
+  background: rgba(5, 7, 22, 0.97);
+  backdrop-filter: blur(28px) saturate(1.6);
+  -webkit-backdrop-filter: blur(28px) saturate(1.6);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 64px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-12px);
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s;
+}
+.navbar-mobile-menu.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+.navbar-mobile-links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0 24px;
+}
+.navbar-mobile-link {
+  font-family: "Syne", system-ui, sans-serif;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: rgba(255,255,255,0.6);
+  text-decoration: none;
+  padding: 10px 0;
+  transition: color 0.25s ease;
+}
+.navbar-mobile-link.active {
+  color: var(--cyan);
+}
+.navbar-mobile-link:hover {
+  color: var(--text-1);
+}
+.navbar-mobile-cta {
+  margin-top: 18px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  padding: 12px 32px;
+  border-radius: 100px;
+  background: linear-gradient(130deg, #6d28d9, #a78bfa);
+  color: #f0f4ff;
+  text-decoration: none;
+  letter-spacing: 0.01em;
+  box-shadow: 0 0 24px rgba(167,139,250,0.25);
+}
+
+@media (max-width: 720px) {
+  .navbar-links {
+    display: none;
+  }
+  .navbar-toggle {
+    display: flex;
+  }
 }
 
 /* ─────────────────────────────────────────────────────────

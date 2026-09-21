@@ -39,10 +39,11 @@ export default function AnimalsPage() {
             <h1
               style={{
                 fontSize: "clamp(3rem, 9vw, 7.5rem)",
-                fontWeight: 700,
+                fontWeight: 300,
                 lineHeight: 0.88,
-                letterSpacing: "-0.045em",
+                letterSpacing: "0.03em",
                 textTransform: "uppercase",
+                fontFamily: "var(--font-display)",
                 color: "#f0f6ff",
               }}
             >
@@ -54,10 +55,11 @@ export default function AnimalsPage() {
               className="glow-cyan"
               style={{
                 fontSize: "clamp(3rem, 9vw, 7.5rem)",
-                fontWeight: 700,
+                fontWeight: 300,
                 lineHeight: 0.88,
-                letterSpacing: "-0.045em",
+                letterSpacing: "0.03em",
                 textTransform: "uppercase",
+                fontFamily: "var(--font-display)",
               }}
             >
               Intelligence
@@ -141,12 +143,11 @@ export default function AnimalsPage() {
                         padding: "4px 12px",
                         borderRadius: 100,
                         border: `1px solid ${animal.accentColor}40`,
-                        background: `${animal.accentColor}12`,
+                        background: "rgba(4,8,20,0.72)",
                         fontSize: "0.6875rem",
                         fontWeight: 600,
                         color: animal.accentColor,
                         letterSpacing: "0.08em",
-                        backdropFilter: "blur(8px)",
                       }}
                     >
                       {animal.stats[0].value}
